@@ -9,19 +9,24 @@ struct HistoryPanelView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     private let columns = [
-        GridItem(.flexible(), spacing: 14),
-        GridItem(.flexible(), spacing: 14),
-        GridItem(.flexible(), spacing: 14)
+        GridItem(.flexible(minimum: 0, maximum: .infinity), spacing: 14),
+        GridItem(.flexible(minimum: 0, maximum: .infinity), spacing: 14),
+        GridItem(.flexible(minimum: 0, maximum: .infinity), spacing: 14)
     ]
 
     var body: some View {
         ZStack {
-            // Native macOS frosted glass background
+            // Native macOS frosted glass background with balanced legibility tint
             VisualEffectView(
                 material: .hudWindow,
                 blendingMode: .behindWindow,
                 state: .active
             )
+
+            if colorScheme == .dark {
+                Color.black.opacity(0.28)
+                    .allowsHitTesting(false)
+            }
 
             // Subtle Apple-style glass top sheen
             LinearGradient(

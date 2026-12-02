@@ -17,7 +17,7 @@ struct ClipboardCardView: View {
     var body: some View {
         ZStack(alignment: .topTrailing) {
             cardContent
-                .frame(maxWidth: .infinity, minHeight: 164, maxHeight: 164, alignment: .topLeading)
+                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 164, maxHeight: 164, alignment: .topLeading)
                 .background(cardBackground)
                 .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
                 .overlay(cardBorder)
@@ -113,26 +113,31 @@ struct ClipboardCardView: View {
 
     private var imageCardBody: some View {
         ZStack {
-            if let thumbnail {
-                Image(nsImage: thumbnail)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .clipped()
-            } else {
-                Rectangle()
-                    .fill(Color.primary.opacity(0.05))
-                    .overlay(
-                        Image(systemName: "photo")
-                            .font(.system(size: 24, weight: .light))
-                            .foregroundStyle(.tertiary)
-                    )
-            }
+            // Color.clear strictly locks the card to the grid column width & height so
+            // wide/tall images with scaledToFill never expand or bleed across neighbors.
+            Color.clear
+                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                .overlay {
+                    if let thumbnail {
+                        Image(nsImage: thumbnail)
+                            .resizable()
+                            .scaledToFill()
+                    } else {
+                        Rectangle()
+                            .fill(Color.primary.opacity(0.05))
+                            .overlay(
+                                Image(systemName: "photo")
+                                    .font(.system(size: 24, weight: .light))
+                                    .foregroundStyle(.tertiary)
+                            )
+                    }
+                }
+                .clipped()
 
             // Soft top & bottom scrim for legibility
             VStack(spacing: 0) {
                 LinearGradient(
-                    colors: [Color.black.opacity(0.32), Color.clear],
+                    colors: [Color.black.opacity(0.36), Color.clear],
                     startPoint: .top,
                     endPoint: .bottom
                 )
@@ -141,12 +146,13 @@ struct ClipboardCardView: View {
                 Spacer()
 
                 LinearGradient(
-                    colors: [Color.clear, Color.black.opacity(0.45)],
+                    colors: [Color.clear, Color.black.opacity(0.48)],
                     startPoint: .top,
                     endPoint: .bottom
                 )
                 .frame(height: 46)
             }
+            .allowsHitTesting(false)
 
             VStack {
                 HStack(spacing: 5) {
@@ -160,8 +166,8 @@ struct ClipboardCardView: View {
                 HStack(spacing: 6) {
                     Text(item.relativeTimeString())
                         .font(.system(size: 10.5, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.9))
-                        .shadow(color: .black.opacity(0.5), radius: 2, y: 1)
+                        .foregroundStyle(.white.opacity(0.92))
+                        .shadow(color: .black.opacity(0.55), radius: 2, y: 1)
 
                     Spacer()
 
@@ -171,37 +177,43 @@ struct ClipboardCardView: View {
                             .foregroundStyle(.white.opacity(0.95))
                             .padding(.horizontal, 7)
                             .padding(.vertical, 3)
-                            .background(Color.black.opacity(0.48), in: Capsule(style: .continuous))
+                            .background(Color.black.opacity(0.52), in: Capsule(style: .continuous))
                     }
                 }
             }
             .padding(10)
         }
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+        .clipped()
     }
 
     private var richCardBody: some View {
         VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .topLeading) {
-                if let thumbnail {
-                    Image(nsImage: thumbnail)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(maxWidth: .infinity, minHeight: 82, maxHeight: 82)
-                        .clipped()
-                } else {
-                    Rectangle()
-                        .fill(Color.accentColor.opacity(0.08))
-                        .frame(height: 82)
-                        .overlay(
-                            Image(systemName: "doc.richtext")
-                                .font(.system(size: 20, weight: .medium))
-                                .foregroundStyle(Color.accentColor.opacity(0.75))
-                        )
-                }
+                Color.clear
+                    .frame(minWidth: 0, maxWidth: .infinity, minHeight: 82, maxHeight: 82)
+                    .overlay {
+                        if let thumbnail {
+                            Image(nsImage: thumbnail)
+                                .resizable()
+                                .scaledToFill()
+                        } else {
+                            Rectangle()
+                                .fill(Color.accentColor.opacity(0.08))
+                                .overlay(
+                                    Image(systemName: "doc.richtext")
+                                        .font(.system(size: 20, weight: .medium))
+                                        .foregroundStyle(Color.accentColor.opacity(0.75))
+                                )
+                        }
+                    }
+                    .clipped()
 
                 floatingPill(icon: "doc.richtext.fill", text: "图文")
                     .padding(8)
             }
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 82, maxHeight: 82)
+            .clipped()
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.previewText.isEmpty ? "图文混合内容" : item.previewText)
@@ -276,12 +288,19 @@ struct ClipboardCardView: View {
     }
 
     private var cardBackground: some View {
-        let baseOpacity = colorScheme == .dark
-            ? (isHovered ? 0.14 : 0.09)
-            : (isHovered ? 0.84 : 0.66)
-        let fillColor = colorScheme == .dark ? Color.white.opacity(baseOpacity) : Color.white.opacity(baseOpacity)
-        return RoundedRectangle(cornerRadius: 15, style: .continuous)
-            .fill(fillColor)
+        Group {
+            if colorScheme == .dark {
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    .fill(Color.black.opacity(isHovered ? 0.34 : 0.24))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 15, style: .continuous)
+                            .fill(Color.white.opacity(isHovered ? 0.11 : 0.06))
+                    )
+            } else {
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    .fill(Color.white.opacity(isHovered ? 0.88 : 0.72))
+            }
+        }
     }
 
     private var cardBorder: some View {
